@@ -1,5 +1,6 @@
 package com.aegispay.sdk.security;
 
+import java.util.Arrays;
 import java.util.Objects;
 
 /**
@@ -18,6 +19,27 @@ public interface KeyWrapper {
                 throw new IllegalArgumentException("ciphertext must not be empty");
             }
             ciphertext = ciphertext.clone();
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            if (this == other) {
+                return true;
+            }
+            if (!(other instanceof WrappedKey that)) {
+                return false;
+            }
+            return Objects.equals(keyId, that.keyId) && Arrays.equals(ciphertext, that.ciphertext);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * Objects.hashCode(keyId) + Arrays.hashCode(ciphertext);
+        }
+
+        @Override
+        public String toString() {
+            return "WrappedKey[keyId=" + keyId + ", ciphertextBytes=" + ciphertext.length + "]";
         }
     }
 

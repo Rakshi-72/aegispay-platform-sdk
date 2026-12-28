@@ -12,6 +12,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.Date;
 import java.util.List;
@@ -41,6 +42,42 @@ public final class OutboxStore {
             Map<String, String> headers) {
         public OutboxMessage {
             headers = (headers == null) ? Map.of() : Map.copyOf(headers);
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            if (this == other) {
+                return true;
+            }
+            if (!(other instanceof OutboxMessage that)) {
+                return false;
+            }
+            return schemaVersion == that.schemaVersion
+                    && Objects.equals(eventId, that.eventId)
+                    && Objects.equals(tenantId, that.tenantId)
+                    && Objects.equals(topic, that.topic)
+                    && Objects.equals(partitionKey, that.partitionKey)
+                    && Objects.equals(eventType, that.eventType)
+                    && Arrays.equals(payload, that.payload)
+                    && Objects.equals(headers, that.headers);
+        }
+
+        @Override
+        public int hashCode() {
+            int result = Objects.hash(eventId, tenantId, topic, partitionKey, eventType, schemaVersion, headers);
+            return 31 * result + Arrays.hashCode(payload);
+        }
+
+        @Override
+        public String toString() {
+            return "OutboxMessage[eventId=" + eventId
+                    + ", tenantId=" + tenantId
+                    + ", topic=" + topic
+                    + ", partitionKey=" + partitionKey
+                    + ", eventType=" + eventType
+                    + ", schemaVersion=" + schemaVersion
+                    + ", payloadBytes=" + (payload == null ? 0 : payload.length)
+                    + ", headers=" + headers + "]";
         }
     }
 

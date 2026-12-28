@@ -47,6 +47,38 @@ public final class EnvelopeEncryptor {
             initializationVector = initializationVector.clone();
             ciphertext = ciphertext.clone();
         }
+
+        @Override
+        public boolean equals(Object other) {
+            if (this == other) {
+                return true;
+            }
+            if (!(other instanceof EncryptedPayload that)) {
+                return false;
+            }
+            return schemaVersion == that.schemaVersion
+                    && Objects.equals(keyId, that.keyId)
+                    && Arrays.equals(wrappedDataKey, that.wrappedDataKey)
+                    && Arrays.equals(initializationVector, that.initializationVector)
+                    && Arrays.equals(ciphertext, that.ciphertext);
+        }
+
+        @Override
+        public int hashCode() {
+            int result = Objects.hash(keyId, schemaVersion);
+            result = 31 * result + Arrays.hashCode(wrappedDataKey);
+            result = 31 * result + Arrays.hashCode(initializationVector);
+            return 31 * result + Arrays.hashCode(ciphertext);
+        }
+
+        @Override
+        public String toString() {
+            return "EncryptedPayload[keyId=" + keyId
+                    + ", wrappedDataKeyBytes=" + wrappedDataKey.length
+                    + ", ivBytes=" + initializationVector.length
+                    + ", ciphertextBytes=" + ciphertext.length
+                    + ", schemaVersion=" + schemaVersion + "]";
+        }
     }
 
     private EnvelopeEncryptor() {}

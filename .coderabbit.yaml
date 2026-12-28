@@ -1,0 +1,21 @@
+language: en-US
+reviews:
+  profile: assertive
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  auto_review:
+    enabled: true
+    drafts: false
+  path_instructions:
+    - path: "**/*.java"
+      instructions: >
+        Check Java 25 / Quarkus best practices, hexagonal boundaries (domain must stay framework-free),
+        zero double/float for money (use Money/BigDecimal/Decimal128), tenant isolation via TenantScopedCollection,
+        and no raw PII or secrets in logs/storage.
+    - path: "**/*.yaml"
+      instructions: >
+        Verify backward compatibility, zero hardcoded real secrets, and clean OpenAPI/AsyncAPI/Kubernetes hardening.
+chat:
+  auto_reply: true
