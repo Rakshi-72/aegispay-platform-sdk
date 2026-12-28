@@ -58,8 +58,10 @@ jobs:
         run: |
           mvn -B -ntp -N versions:set -DnewVersion="$RELEASE_VERSION" -DprocessAllModules=true -DgenerateBackupPoms=false
 
+      # Use clean install (matching ci.yml) so aegispay-bom/parent are in ~/.m2 before
+      # aegispay-sdk-ext-deployment bootstraps QuarkusExtensionTest; deploy only after all tests pass.
       - name: Run full verification before publishing
-        run: mvn -B -ntp clean verify
+        run: mvn -B -ntp clean install
 
       - name: Deploy versioned artifacts to GitHub Packages
         env:
