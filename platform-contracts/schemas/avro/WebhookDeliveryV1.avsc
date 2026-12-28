@@ -1,0 +1,19 @@
+{
+  "type": "record",
+  "name": "WebhookDeliveryV1",
+  "namespace": "com.aegispay.contract.events.v1",
+  "doc": "Retry/DLQ delivery envelope processed by aegispay-notification-eda-svc.",
+  "fields": [
+    { "name": "deliveryId", "type": "string" },
+    { "name": "schemaVersion", "type": "int", "default": 1 },
+    { "name": "tenantId", "type": "string" },
+    { "name": "correlationId", "type": "string" },
+    { "name": "sourceEventId", "type": "string" },
+    { "name": "sourceEventType", "type": "string" },
+    { "name": "targetUrl", "type": "string" },
+    { "name": "payloadJson", "type": "string" },
+    { "name": "attempt", "type": "int", "default": 1 },
+    { "name": "nextAttemptAtEpochMs", "type": "long", "default": 0 },
+    { "name": "lastError", "type": ["null", "string"], "default": null }
+  ]
+}

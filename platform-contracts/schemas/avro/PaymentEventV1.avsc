@@ -1,0 +1,20 @@
+{
+  "type": "record",
+  "name": "PaymentEventV1",
+  "namespace": "com.aegispay.contract.events.v1",
+  "doc": "Domain event emitted by aegispay-payment-edsa-svc via MongoDB Transactional Outbox.",
+  "fields": [
+    { "name": "eventId", "type": "string" },
+    { "name": "eventType", "type": { "type": "enum", "name": "PaymentEventType", "symbols": ["AUTHORIZED", "CAPTURED", "VOIDED", "REFUND_REQUESTED", "FAILED"] } },
+    { "name": "schemaVersion", "type": "int", "default": 1 },
+    { "name": "occurredAtEpochMs", "type": "long" },
+    { "name": "tenantId", "type": "string" },
+    { "name": "correlationId", "type": "string" },
+    { "name": "paymentId", "type": "string" },
+    { "name": "customerId", "type": "string" },
+    { "name": "amountDecimal", "type": "string", "doc": "Exact decimal string; never float/double." },
+    { "name": "currency", "type": "string" },
+    { "name": "riskScore", "type": ["null", "int"], "default": null },
+    { "name": "reason", "type": ["null", "string"], "default": null }
+  ]
+}

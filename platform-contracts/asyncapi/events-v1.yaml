@@ -1,0 +1,148 @@
+asyncapi: 3.1.0
+info:
+  title: AegisPay Kafka Event & Command Catalog
+  version: 1.0.0
+  description: >
+    Event-driven backbone contracts connecting EDSA and EDA services over Apache Kafka (KRaft).
+    aegispay-risk-soa-svc intentionally does not participate in any channel.
+  contact:
+    name: AegisPay Platform Team
+    url: https://aegispay.local/platform
+    email: platform@aegispay.local
+  tags:
+    - name: payments
+      description: Payment lifecycle events emitted via MongoDB Transactional Outbox.
+    - name: ledger
+      description: Immutable double-entry accounting events.
+    - name: webhooks
+      description: Outbound webhook retry, DLQ, and pure-EDA replay command topics.
+  license:
+    name: Apache-2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0
+
+servers:
+  local:
+    host: localhost:9092
+    protocol: kafka
+    description: Local Kafka KRaft broker
+
+channels:
+  paymentEventsV1:
+    address: aegis.payment.events.v1
+    description: Partitioned by tenantId:paymentId to guarantee per-payment ordering.
+    messages:
+      paymentEventV1:
+        $ref: "#/components/messages/PaymentEventV1"
+
+  ledgerEventsV1:
+    address: aegis.ledger.events.v1
+    description: Partitioned by tenantId:accountId.
+    messages:
+      ledgerEventV1:
+        $ref: "#/components/messages/LedgerEventV1"
+
+  webhookRetry1mV1:
+    address: aegis.webhook.retry.1m.v1
+    description: Non-blocking delayed webhook retry topic (1 minute backoff).
+    messages:
+      webhookDeliveryV1:
+        $ref: "#/components/messages/WebhookDeliveryV1"
+
+  webhookDlqV1:
+    address: aegis.webhook.dlq.v1
+    description: Dead-letter queue for exhausted webhook deliveries and poison pills.
+    messages:
+      webhookDeliveryV1:
+        $ref: "#/components/messages/WebhookDeliveryV1"
+
+  webhookReplayCmdV1:
+    address: aegis.webhook.replay.cmd.v1
+    description: Pure-EDA command channel triggering DLQ replay without adding HTTP APIs.
+    messages:
+      webhookReplayCommandV1:
+        $ref: "#/components/messages/WebhookReplayCommandV1"
+
+operations:
+  publishPaymentEvent:
+    action: send
+    description: Emits PaymentEventV1 to aegis.payment.events.v1 after MongoDB outbox commit.
+    channel:
+      $ref: "#/channels/paymentEventsV1"
+  publishLedgerEvent:
+    action: send
+    description: Emits LedgerEventV1 after balanced double-entry journal commit.
+    channel:
+      $ref: "#/channels/ledgerEventsV1"
+  retryWebhookDelivery:
+    action: send
+    description: Schedules a non-blocking webhook retry on the 1-minute backoff topic.
+    channel:
+      $ref: "#/channels/webhookRetry1mV1"
+  deadLetterWebhookDelivery:
+    action: send
+    description: Routes exhausted or unparseable webhook deliveries to the DLQ.
+    channel:
+      $ref: "#/channels/webhookDlqV1"
+  replayWebhookCommand:
+    action: receive
+    description: Consumes operator replay commands without exposing inbound business HTTP APIs.
+    channel:
+      $ref: "#/channels/webhookReplayCmdV1"
+
+components:
+  channels:
+    paymentEventsV1:
+      address: aegis.payment.events.v1
+      messages:
+        paymentEventV1:
+          $ref: "#/components/messages/PaymentEventV1"
+    ledgerEventsV1:
+      address: aegis.ledger.events.v1
+      messages:
+        ledgerEventV1:
+          $ref: "#/components/messages/LedgerEventV1"
+    webhookRetry1mV1:
+      address: aegis.webhook.retry.1m.v1
+      messages:
+        webhookDeliveryV1:
+          $ref: "#/components/messages/WebhookDeliveryV1"
+    webhookDlqV1:
+      address: aegis.webhook.dlq.v1
+      messages:
+        webhookDeliveryV1:
+          $ref: "#/components/messages/WebhookDeliveryV1"
+    webhookReplayCmdV1:
+      address: aegis.webhook.replay.cmd.v1
+      messages:
+        webhookReplayCommandV1:
+          $ref: "#/components/messages/WebhookReplayCommandV1"
+
+  messages:
+    PaymentEventV1:
+      name: PaymentEventV1
+      contentType: application/avro
+      payload:
+        schemaFormat: application/vnd.apache.avro;version=1.12.0
+        schema:
+          $ref: ../schemas/avro/PaymentEventV1.avsc
+    LedgerEventV1:
+      name: LedgerEventV1
+      contentType: application/avro
+      payload:
+        schemaFormat: application/vnd.apache.avro;version=1.12.0
+        schema:
+          $ref: ../schemas/avro/LedgerEventV1.avsc
+    WebhookDeliveryV1:
+      name: WebhookDeliveryV1
+      contentType: application/avro
+      payload:
+        schemaFormat: application/vnd.apache.avro;version=1.12.0
+        schema:
+          $ref: ../schemas/avro/WebhookDeliveryV1.avsc
+    WebhookReplayCommandV1:
+      name: WebhookReplayCommandV1
+      contentType: application/avro
+      payload:
+        schemaFormat: application/vnd.apache.avro;version=1.12.0
+        schema:
+          $ref: ../schemas/avro/WebhookReplayCommandV1.avsc

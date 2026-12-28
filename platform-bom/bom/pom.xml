@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.aegispay</groupId>
+  <artifactId>aegispay-bom</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
+
+  <name>AegisPay Platform BOM</name>
+  <description>Central dependency version governance for AegisPay polyrepos.</description>
+
+  <properties>
+    <quarkus.platform.version>3.40.2.1</quarkus.platform.version>
+    <mapstruct.version>1.6.3</mapstruct.version>
+    <archunit.version>1.5.1</archunit.version>
+    <aegispay.version>0.1.0-SNAPSHOT</aegispay.version>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <!-- Quarkus 3.40 LTS Platform BOM -->
+      <dependency>
+        <groupId>io.quarkus.platform</groupId>
+        <artifactId>quarkus-bom</artifactId>
+        <version>${quarkus.platform.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+
+      <dependency>
+        <groupId>org.mapstruct</groupId>
+        <artifactId>mapstruct</artifactId>
+        <version>${mapstruct.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.tngtech.archunit</groupId>
+        <artifactId>archunit-junit5</artifactId>
+        <version>${archunit.version}</version>
+      </dependency>
+
+      <!-- Internal SDK & contract modules -->
+      <dependency>
+        <groupId>com.aegispay</groupId>
+        <artifactId>aegispay-sdk-core</artifactId>
+        <version>${aegispay.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.aegispay</groupId>
+        <artifactId>aegispay-sdk-context</artifactId>
+        <version>${aegispay.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.aegispay</groupId>
+        <artifactId>aegispay-sdk-observability</artifactId>
+        <version>${aegispay.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.aegispay</groupId>
+        <artifactId>aegispay-sdk-persistence-mongo</artifactId>
+        <version>${aegispay.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.aegispay</groupId>
+        <artifactId>aegispay-sdk-messaging</artifactId>
+        <version>${aegispay.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.aegispay</groupId>
+        <artifactId>aegispay-sdk-api-compat</artifactId>
+        <version>${aegispay.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.aegispay</groupId>
+        <artifactId>aegispay-sdk-ext</artifactId>
+        <version>${aegispay.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.aegispay</groupId>
+        <artifactId>aegispay-sdk-testing</artifactId>
+        <version>${aegispay.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.aegispay</groupId>
+        <artifactId>aegispay-sdk-caching</artifactId>
+        <version>${aegispay.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.aegispay</groupId>
+        <artifactId>aegispay-sdk-resilience</artifactId>
+        <version>${aegispay.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.aegispay</groupId>
+        <artifactId>aegispay-sdk-security</artifactId>
+        <version>${aegispay.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.aegispay</groupId>
+        <artifactId>aegispay-contract-models-java</artifactId>
+        <version>${aegispay.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.aegispay</groupId>
+        <artifactId>aegispay-contract-quarkus-stubs</artifactId>
+        <version>${aegispay.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+</project>

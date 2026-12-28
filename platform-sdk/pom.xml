@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.aegispay</groupId>
+    <artifactId>aegispay-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <relativePath>../platform-bom/parent/pom.xml</relativePath>
+  </parent>
+
+  <artifactId>aegispay-platform-sdk</artifactId>
+  <packaging>pom</packaging>
+  <name>AegisPay Platform SDK</name>
+  <description>Modular internal SDKs and custom Quarkus build-time extension for AegisPay microservices.</description>
+
+  <modules>
+    <module>aegispay-sdk-core</module>
+    <module>aegispay-sdk-context</module>
+    <module>aegispay-sdk-observability</module>
+    <module>aegispay-sdk-persistence-mongo</module>
+    <module>aegispay-sdk-messaging</module>
+    <module>aegispay-sdk-api-compat</module>
+    <module>aegispay-sdk-ext</module>
+    <module>aegispay-sdk-testing</module>
+    <module>aegispay-sdk-caching</module>
+    <module>aegispay-sdk-resilience</module>
+    <module>aegispay-sdk-security</module>
+  </modules>
+
+  <profiles>
+    <!-- Run on CI when a previous released SDK version exists: mvn -Prevapi verify -->
+    <profile>
+      <id>revapi</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.revapi</groupId>
+            <artifactId>revapi-maven-plugin</artifactId>
+            <version>0.15.1</version>
+            <executions>
+              <execution>
+                <id>check-api-compat</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>check</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>

@@ -1,0 +1,22 @@
+{
+  "type": "record",
+  "name": "PaymentEventV2",
+  "namespace": "com.aegispay.contract.events.v2",
+  "doc": "Backward-compatible v2 evolution of PaymentEventV1 adding optional merchantOrderId and riskDecision fields.",
+  "fields": [
+    { "name": "eventId", "type": "string" },
+    { "name": "eventType", "type": "string" },
+    { "name": "schemaVersion", "type": "int", "default": 2 },
+    { "name": "occurredAtEpochMs", "type": "long" },
+    { "name": "tenantId", "type": "string" },
+    { "name": "correlationId", "type": "string" },
+    { "name": "paymentId", "type": "string" },
+    { "name": "customerId", "type": "string" },
+    { "name": "amountDecimal", "type": "string", "doc": "Exact decimal string; never float/double." },
+    { "name": "currency", "type": "string" },
+    { "name": "riskScore", "type": ["null", "int"], "default": null },
+    { "name": "riskDecision", "type": ["null", "string"], "default": null },
+    { "name": "merchantOrderId", "type": ["null", "string"], "default": null },
+    { "name": "reason", "type": ["null", "string"], "default": null }
+  ]
+}

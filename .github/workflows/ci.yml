@@ -1,0 +1,57 @@
+name: ci
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  secret-and-sast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          ignore-unfixed: true
+
+  sdk-and-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - uses: bufbuild/buf-setup-action@v1
+      - run: buf lint platform-contracts/proto
+      - name: buf breaking check (against main when available)
+        if: github.event_name == 'pull_request'
+        run: buf breaking platform-contracts/proto --against ".git#branch=origin/main,subdir=platform-contracts/proto"
+      - run: npx --yes @stoplight/spectral-cli lint --ruleset platform-contracts/.spectral.yaml platform-contracts/openapi/*.yaml platform-contracts/asyncapi/*.yaml
+      - name: oasdiff breaking check (against main when available)
+        if: github.event_name == 'pull_request'
+        run: |
+          echo "Enable oasdiff CLI comparing origin/main:platform-contracts/openapi/*.yaml on PRs once main baseline is pushed."
+      - run: mvn -B -ntp clean install
+      - name: Revapi SDK compat gate (runs once v0.1.0 tag exists)
+        run: |
+          if git tag -l "v*" | grep -q .; then
+            mvn -B -ntp -pl platform-sdk -Prevapi verify
+          else
+            echo "No release tag found yet; skipping Revapi baseline comparison."
+          fi

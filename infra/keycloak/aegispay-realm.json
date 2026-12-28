@@ -1,0 +1,107 @@
+{
+  "realm": "aegispay",
+  "enabled": true,
+  "sslRequired": "external",
+  "defaultSignatureAlgorithm": "RS256",
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      { "name": "payment:read", "description": "Read tenant payments" },
+      { "name": "payment:write", "description": "Create, capture, and refund tenant payments" },
+      { "name": "ledger:read", "description": "Read tenant balances and journal entries" },
+      { "name": "risk:admin", "description": "Manage tenant risk scoring rules" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "merchant-a-client",
+      "name": "Merchant A M2M Client",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "dev-merchant-a-secret-change-me",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "defaultClientScopes": ["web-origins", "acr", "roles", "profile", "email"],
+      "protocolMappers": [
+        {
+          "name": "tenant-id-claim",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "tid",
+            "claim.value": "merchant-a",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "aegispay-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "aegispay-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "merchant-b-client",
+      "name": "Merchant B M2M Client",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "dev-merchant-b-secret-change-me",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "defaultClientScopes": ["web-origins", "acr", "roles", "profile", "email"],
+      "protocolMappers": [
+        {
+          "name": "tenant-id-claim",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "tid",
+            "claim.value": "merchant-b",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "aegispay-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "aegispay-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-merchant-a-client",
+      "enabled": true,
+      "serviceAccountClientId": "merchant-a-client",
+      "realmRoles": ["payment:read", "payment:write", "ledger:read", "risk:admin"]
+    },
+    {
+      "username": "service-account-merchant-b-client",
+      "enabled": true,
+      "serviceAccountClientId": "merchant-b-client",
+      "realmRoles": ["payment:read", "payment:write", "ledger:read"]
+    }
+  ]
+}

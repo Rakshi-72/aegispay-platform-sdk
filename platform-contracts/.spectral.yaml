@@ -1,0 +1,6 @@
+extends:
+  - spectral:oas
+  - spectral:asyncapi
+rules:
+  oas3-unused-component: warn
+  operation-description: error

@@ -1,0 +1,19 @@
+{
+  "type": "record",
+  "name": "LedgerEventV1",
+  "namespace": "com.aegispay.contract.events.v1",
+  "doc": "Accounting event emitted by aegispay-ledger-edsa-svc after balanced double-entry commit.",
+  "fields": [
+    { "name": "eventId", "type": "string" },
+    { "name": "eventType", "type": { "type": "enum", "name": "LedgerEventType", "symbols": ["ENTRY_POSTED", "RECONCILIATION_MISMATCH"] } },
+    { "name": "schemaVersion", "type": "int", "default": 1 },
+    { "name": "occurredAtEpochMs", "type": "long" },
+    { "name": "tenantId", "type": "string" },
+    { "name": "correlationId", "type": "string" },
+    { "name": "entryId", "type": "string" },
+    { "name": "paymentId", "type": "string" },
+    { "name": "amountDecimal", "type": "string" },
+    { "name": "currency", "type": "string" },
+    { "name": "driftDecimal", "type": ["null", "string"], "default": null }
+  ]
+}

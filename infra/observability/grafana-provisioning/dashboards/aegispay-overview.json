@@ -1,0 +1,45 @@
+{
+  "title": "AegisPay Platform Overview",
+  "uid": "aegispay-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "HTTP Request Rate (RED)",
+      "type": "timeseries",
+      "targets": [{ "expr": "sum by (service_name) (rate(http_server_requests_seconds_count[1m]))", "legendFormat": "{{service_name}}" }]
+    },
+    {
+      "id": 2,
+      "title": "HTTP p99 Latency (s)",
+      "type": "timeseries",
+      "targets": [{ "expr": "histogram_quantile(0.99, sum by (le, service_name) (rate(http_server_requests_seconds_bucket[5m])))", "legendFormat": "{{service_name}}" }]
+    },
+    {
+      "id": 3,
+      "title": "Kafka Consumer Lag",
+      "type": "timeseries",
+      "targets": [{ "expr": "sum by (group, topic) (kafka_consumer_fetch_manager_records_lag_max)", "legendFormat": "{{group}} / {{topic}}" }]
+    },
+    {
+      "id": 4,
+      "title": "Ledger Reconciliation Drift (Must Equal 0)",
+      "type": "stat",
+      "targets": [{ "expr": "aegis_ledger_reconciliation_drift" }]
+    },
+    {
+      "id": 5,
+      "title": "TLS Cert Days Remaining",
+      "type": "stat",
+      "targets": [{ "expr": "min(aegis_tls_cert_days_remaining)" }]
+    },
+    {
+      "id": 6,
+      "title": "Risk gRPC p99 Latency (s)",
+      "type": "timeseries",
+      "targets": [{ "expr": "histogram_quantile(0.99, sum by (le) (rate(grpc_server_processing_duration_seconds_bucket[5m])))" }]
+    }
+  ]
+}

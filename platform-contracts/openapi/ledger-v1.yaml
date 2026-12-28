@@ -1,0 +1,213 @@
+openapi: 3.1.0
+info:
+  title: AegisPay Ledger API
+  version: 1.0.0
+  description: >
+    Read and reconciliation API exposed by aegispay-ledger-edsa-svc.
+    Supports keyset cursor pagination and ETag conditional requests.
+  contact:
+    name: AegisPay Platform Team
+    email: platform@aegispay.local
+  license:
+    name: Apache-2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0
+
+servers:
+  - url: https://api.aegispay.local/v1
+    description: Local Envoy Gateway (TLS 1.3)
+
+tags:
+  - name: Ledger
+    description: Tenant-scoped account balances and immutable double-entry ledger entries.
+
+security:
+  - oauth2: []
+
+paths:
+  /ledger/accounts/{accountId}/balance:
+    get:
+      tags: [Ledger]
+      operationId: getAccountBalance
+      summary: Retrieve current balance for an account
+      description: Returns current balance and supports HTTP ETag conditional caching.
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+        - name: If-None-Match
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Account balance retrieved
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountBalanceResponse"
+        "304":
+          description: Balance unchanged (ETag matched)
+        "401":
+          $ref: "#/components/responses/ProblemError"
+        "404":
+          $ref: "#/components/responses/ProblemError"
+
+  /ledger/accounts/{accountId}/entries:
+    get:
+      tags: [Ledger]
+      operationId: listJournalEntries
+      summary: List immutable ledger entries using keyset cursor pagination
+      description: Avoids slow offset scans by paginating on an opaque time-ordered cursor.
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 25
+      responses:
+        "200":
+          description: Page of balanced journal entries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JournalEntryPageResponse"
+        "401":
+          $ref: "#/components/responses/ProblemError"
+        "404":
+          $ref: "#/components/responses/ProblemError"
+
+components:
+  securitySchemes:
+    oauth2:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    ProblemError:
+      description: RFC 9457 Problem Details error response
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/LedgerProblemDetail"
+
+  schemas:
+    LedgerMoneyDto:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount:
+          type: string
+          pattern: "^-?\\d+(\\.\\d{1,4})?$"
+        currency:
+          type: string
+          pattern: "^[A-Z]{3}$"
+
+    EntryDirection:
+      type: string
+      enum: [DEBIT, CREDIT]
+
+    AccountBalanceResponse:
+      type: object
+      required: [accountId, balance, version, updatedAt]
+      properties:
+        accountId:
+          type: string
+        balance:
+          $ref: "#/components/schemas/LedgerMoneyDto"
+        version:
+          type: integer
+          format: int64
+        updatedAt:
+          type: string
+          format: date-time
+
+    JournalLineDto:
+      type: object
+      required: [accountId, direction, amount]
+      properties:
+        accountId:
+          type: string
+        direction:
+          $ref: "#/components/schemas/EntryDirection"
+        amount:
+          $ref: "#/components/schemas/LedgerMoneyDto"
+
+    JournalEntryDto:
+      type: object
+      required: [entryId, paymentId, lines, postedAt, schemaVersion]
+      properties:
+        entryId:
+          type: string
+        paymentId:
+          type: string
+        description:
+          type: string
+        lines:
+          type: array
+          minItems: 2
+          items:
+            $ref: "#/components/schemas/JournalLineDto"
+        postedAt:
+          type: string
+          format: date-time
+        schemaVersion:
+          type: integer
+          format: int32
+
+    JournalEntryPageResponse:
+      type: object
+      required: [items, hasMore]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/JournalEntryDto"
+        nextCursor:
+          type: string
+        hasMore:
+          type: boolean
+
+    LedgerProblemDetail:
+      type: object
+      required: [type, title, status, errorCode]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        errorCode:
+          type: string
+        correlationId:
+          type: string

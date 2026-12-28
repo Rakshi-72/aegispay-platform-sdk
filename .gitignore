@@ -1,0 +1,15 @@
+target/
+.mvn/timing.properties
+*.log
+.env
+.env.*
+infra/pki/generated/
+*.pem
+*.p12
+*.jks
+*.key
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

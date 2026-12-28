@@ -1,0 +1,15 @@
+{
+  "type": "record",
+  "name": "WebhookReplayCommandV1",
+  "namespace": "com.aegispay.contract.events.v1",
+  "doc": "Pure-EDA command topic payload instructing aegispay-notification-eda-svc to replay a DLQ delivery.",
+  "fields": [
+    { "name": "commandId", "type": "string" },
+    { "name": "schemaVersion", "type": "int", "default": 1 },
+    { "name": "tenantId", "type": "string" },
+    { "name": "correlationId", "type": "string" },
+    { "name": "deliveryId", "type": "string" },
+    { "name": "requestedBy", "type": "string" },
+    { "name": "requestedAtEpochMs", "type": "long" }
+  ]
+}

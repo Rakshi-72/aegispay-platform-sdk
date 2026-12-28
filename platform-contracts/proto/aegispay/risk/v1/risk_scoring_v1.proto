@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package aegispay.risk.v1;
+
+option java_package = "com.aegispay.contract.risk.v1";
+option java_multiple_files = true;
+option java_outer_classname = "RiskScoringV1Proto";
+
+// Low-latency synchronous fraud scoring contract served by aegispay-risk-soa-svc.
+// Compatibility rule: never reuse deleted field tags; mark retired fields reserved.
+service RiskScoringService {
+  rpc ScorePayment (ScorePaymentRequest) returns (ScorePaymentResponse);
+}
+
+message DecimalMoney {
+  // Exact decimal string (e.g. "50.00"). Never use float/double for money.
+  string amount = 1;
+  // ISO-4217 3-letter currency code (e.g. "USD").
+  string currency = 2;
+}
+
+message ScorePaymentRequest {
+  string tenant_id = 1;
+  string payment_id = 2;
+  string customer_id = 3;
+  DecimalMoney amount = 4;
+  string country_code = 5;
+  string velocity_key = 6;
+  string correlation_id = 7;
+}
+
+enum RiskDecision {
+  RISK_DECISION_UNSPECIFIED = 0;
+  RISK_DECISION_ALLOW = 1;
+  RISK_DECISION_REVIEW = 2;
+  RISK_DECISION_BLOCK = 3;
+}
+
+message ScorePaymentResponse {
+  RiskDecision decision = 1;
+  int32 score = 2;
+  string rule_set_version = 3;
+  repeated string triggered_rule_ids = 4;
+}

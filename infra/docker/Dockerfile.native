@@ -1,0 +1,13 @@
+# Hardened Quarkus Mandrel/GraalVM native container image (distroless micro, non-root UID 1001).
+# Build from any microservice repo root after `mvn -B -ntp package -Dnative -Dquarkus.native.container-build=true`:
+#   docker build -f ../aegispay-platform-sdk/infra/docker/Dockerfile.native -t aegispay/<svc>:native .
+
+FROM quay.io/quarkus/quarkus-micro-image:2.0
+
+WORKDIR /work/
+COPY --chown=1001:root --chmod=0755 target/*-runner /work/application
+
+USER 1001
+EXPOSE 8081 8082 8083 8084 9001
+
+ENTRYPOINT ["./application", "-Dquarkus.http.host=0.0.0.0"]

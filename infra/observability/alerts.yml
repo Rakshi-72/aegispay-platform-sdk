@@ -1,0 +1,64 @@
+groups:
+  - name: aegispay-sre-alerts
+    rules:
+      - alert: AegisPaymentHighErrorRate
+        expr: |
+          (
+            sum(rate(http_server_requests_seconds_count{job="otel-collector",status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(http_server_requests_seconds_count{job="otel-collector"}[5m])), 1)
+          ) > 0.01
+        for: 5m
+        labels:
+          severity: critical
+          team: payments
+        annotations:
+          summary: "Payment API 5xx rate above 1%"
+          description: "5xx error ratio exceeded 1% over the last 5 minutes."
+
+      - alert: AegisPaymentLatencyP99High
+        expr: |
+          histogram_quantile(0.99, sum(rate(http_server_requests_seconds_bucket{service_name="aegispay-payment-edsa-svc"}[5m])) by (le)) > 0.25
+        for: 5m
+        labels:
+          severity: warning
+          team: payments
+        annotations:
+          summary: "Payment API p99 latency > 250ms"
+
+      - alert: AegisKafkaConsumerLagHigh
+        expr: sum by (group, topic) (kafka_consumer_fetch_manager_records_lag_max) > 1000
+        for: 2m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Kafka consumer lag exceeded 1000 records"
+
+      - alert: AegisOutboxBacklogHigh
+        expr: aegis_outbox_pending_count > 500
+        for: 2m
+        labels:
+          severity: warning
+          team: payments
+        annotations:
+          summary: "Transactional outbox pending backlog > 500"
+
+      - alert: AegisLedgerReconciliationDrift
+        expr: abs(aegis_ledger_reconciliation_drift) > 0
+        for: 1m
+        labels:
+          severity: critical
+          team: ledger
+        annotations:
+          summary: "Double-entry ledger reconciliation drift detected!"
+          description: "Sum of debits and credits diverged from 0. Page on-call immediately."
+
+      - alert: AegisTlsCertExpiringSoon
+        expr: aegis_tls_cert_days_remaining < 14
+        for: 10m
+        labels:
+          severity: warning
+          team: security
+        annotations:
+          summary: "TLS certificate expires within 14 days"
