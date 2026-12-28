@@ -18,4 +18,12 @@
     <module>platform-contracts</module>
     <module>platform-sdk</module>
   </modules>
+
+  <distributionManagement>
+    <repository>
+      <id>github</id>
+      <name>GitHub Packages (AegisPay Platform SDK)</name>
+      <url>https://maven.pkg.github.com/rakshi-72/aegispay-platform-sdk</url>
+    </repository>
+  </distributionManagement>
 </project>
