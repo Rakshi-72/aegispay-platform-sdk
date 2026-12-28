@@ -12,6 +12,14 @@
   <name>AegisPay Platform Parent</name>
   <description>Shared Java 25 compiler, Enforcer, and Surefire governance for all AegisPay polyrepos.</description>
 
+  <distributionManagement>
+    <repository>
+      <id>github</id>
+      <name>GitHub Packages (AegisPay Platform SDK)</name>
+      <url>https://maven.pkg.github.com/rakshi-72/aegispay-platform-sdk</url>
+    </repository>
+  </distributionManagement>
+
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>

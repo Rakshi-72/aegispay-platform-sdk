@@ -16,8 +16,16 @@
     <quarkus.platform.version>3.40.2.1</quarkus.platform.version>
     <mapstruct.version>1.6.3</mapstruct.version>
     <archunit.version>1.5.1</archunit.version>
-    <aegispay.version>0.1.0-SNAPSHOT</aegispay.version>
+    <aegispay.version>${project.version}</aegispay.version>
   </properties>
+
+  <distributionManagement>
+    <repository>
+      <id>github</id>
+      <name>GitHub Packages (AegisPay Platform SDK)</name>
+      <url>https://maven.pkg.github.com/rakshi-72/aegispay-platform-sdk</url>
+    </repository>
+  </distributionManagement>
 
   <dependencyManagement>
     <dependencies>
