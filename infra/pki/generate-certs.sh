@@ -21,6 +21,13 @@ done
 
 cat "$OUT_DIR/ca-v1.pem" "$OUT_DIR/ca-v2.pem" > "$OUT_DIR/ca-bundle.pem"
 
+if command -v keytool >/dev/null 2>&1; then
+  rm -f "$OUT_DIR/ca-bundle.p12"
+  GRPC_TS_PASS="${AEGIS_GRPC_TRUSTSTORE_PASSWORD:-changeit}"
+  keytool -importcert -noprompt -storetype PKCS12 -alias ca-v1 -file "$OUT_DIR/ca-v1.pem" -keystore "$OUT_DIR/ca-bundle.p12" -storepass "$GRPC_TS_PASS" >/dev/null
+  keytool -importcert -noprompt -storetype PKCS12 -alias ca-v2 -file "$OUT_DIR/ca-v2.pem" -keystore "$OUT_DIR/ca-bundle.p12" -storepass "$GRPC_TS_PASS" >/dev/null
+fi
+
 issue_leaf() {
   local name="$1"
   local san="$2"
