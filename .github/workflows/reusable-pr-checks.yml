@@ -37,7 +37,7 @@ jobs:
           require_linear = os.environ.get("REQUIRE_LINEAR", "true").lower() == "true"
           errors = []
 
-          title_re = re.compile(r"^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\\([a-z0-9._-]+\\))?!?: .{5,}$")
+          title_re = re.compile(r"^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._-]+\))?!?: .{5,}$")
           if not title_re.match(title):
               errors.append(
                   f"PR title does not match Conventional Commits ('type(scope): summary'): {title!r}"
@@ -58,7 +58,7 @@ jobs:
           sections = {}
           current = None
           for line in cleaned.splitlines():
-              match = re.match(r"^##\\s+(.+?)\\s*$", line)
+              match = re.match(r"^##\s+(.+?)\s*$", line)
               if match:
                   current = match.group(1)
                   sections[current] = []
@@ -69,15 +69,15 @@ jobs:
               if name not in sections:
                   errors.append(f"Missing mandatory section: '## {name}'")
                   continue
-              content = "\\n".join(sections[name]).strip()
-              meaningful = re.sub(r"^[-*]\\s*$", "", content, flags=re.M).strip()
+              content = "\n".join(sections[name]).strip()
+              meaningful = re.sub(r"^[-*]\s*$", "", content, flags=re.M).strip()
               if not meaningful:
                   errors.append(f"Mandatory section is empty: '## {name}'")
 
           if require_linear and "Linear Issue" in sections:
-              linear_content = "\\n".join(sections["Linear Issue"]).strip()
-              valid_ref = re.search(r"\\b(Fixes|Closes|Part of|Ref)\\s+AGI-\\d+\\b", linear_content, re.I)
-              valid_na = re.search(r"^[-*]?\\s*N/A\\s*[—–-]\\s*.{3,}", linear_content, re.I | re.M)
+              linear_content = "\n".join(sections["Linear Issue"]).strip()
+              valid_ref = re.search(r"\b(Fixes|Closes|Part of|Ref)\s+AGI-\d+\b", linear_content, re.I)
+              valid_na = re.search(r"^[-*]?\s*N/A\s*[—–-]\s*.{3,}", linear_content, re.I | re.M)
               if not (valid_ref or valid_na):
                   errors.append(
                       "Section '## Linear Issue' must contain e.g. 'Fixes AGI-2', 'Part of AGI-10', or 'N/A — <reason>'"
@@ -89,7 +89,10 @@ jobs:
                   print(f"  - {error}")
               sys.exit(1)
 
-          print("PR title, Linear issue link, and mandatory description sections are valid.")
+          if require_linear:
+              print("PR title, Linear issue link, and mandatory description sections are valid.")
+          else:
+              print("PR title and mandatory description sections are valid.")
           PY
 
   yaml-syntax-check:
@@ -109,19 +112,23 @@ jobs:
 
           class UniqueKeyLoader(yaml.SafeLoader):
               def construct_mapping(self, node, deep=False):
-                  self.flatten_mapping(node)
-                  mapping = {}
-                  for key_node, value_node in node.value:
+                  # Check only explicitly declared keys before flattening YAML
+                  # merge keys. Explicit overrides of merged defaults are valid.
+                  explicit_keys = set()
+                  for key_node, _ in node.value:
+                      if key_node.tag == "tag:yaml.org,2002:merge":
+                          continue
                       key = self.construct_object(key_node, deep=deep)
-                      if key in mapping:
+                      if key in explicit_keys:
                           raise yaml.constructor.ConstructorError(
                               "while constructing a mapping",
                               node.start_mark,
-                              f"found duplicate key {key!r}",
+                              f"found duplicate explicit key {key!r}",
                               key_node.start_mark,
                           )
-                      mapping[key] = self.construct_object(value_node, deep=deep)
-                  return mapping
+                      explicit_keys.add(key)
+                  self.flatten_mapping(node)
+                  return super().construct_mapping(node, deep=deep)
 
           skip_dirs = {directory.strip() for directory in os.environ.get("SKIP_DIRS", "").split(",") if directory.strip()}
           checked = 0
