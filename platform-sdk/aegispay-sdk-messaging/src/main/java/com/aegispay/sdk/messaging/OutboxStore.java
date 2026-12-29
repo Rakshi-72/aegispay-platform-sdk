@@ -147,18 +147,36 @@ public final class OutboxStore {
                         Updates.unset("leaseUntil")));
     }
 
+    /**
+     * Records a failed publish using the persisted attempt count as the source of truth.
+     *
+     * @param currentAttempt retained for source compatibility with older relay implementations;
+     *                       persisted attempts are incremented atomically and this value is only a fallback.
+     */
     public void markFailed(String eventId, int currentAttempt, int maxAttempts, Duration backoff, String error) {
-        boolean isDeadLetter = currentAttempt >= maxAttempts;
         Instant nextAttempt = clock.instant().plus(backoff);
-        outboxCollection.updateOne(
+        Document updated = outboxCollection.findOneAndUpdate(
                 Filters.eq("_id", eventId),
                 Updates.combine(
-                        Updates.set("status", isDeadLetter ? STATUS_DEAD : STATUS_PENDING),
-                        Updates.set("attempts", currentAttempt),
+                        Updates.inc("attempts", 1),
+                        Updates.set("status", STATUS_PENDING),
                         Updates.set("nextAttemptAt", Date.from(nextAttempt)),
                         Updates.set("lastError", error),
                         Updates.unset("leaseOwner"),
-                        Updates.unset("leaseUntil")));
+                        Updates.unset("leaseUntil")),
+                new FindOneAndUpdateOptions().returnDocument(ReturnDocument.AFTER));
+
+        if (updated == null) {
+            return;
+        }
+        int attempts = updated.getInteger("attempts", currentAttempt);
+        if (attempts >= maxAttempts) {
+            // nextAttemptAt is in the future, so another relay cannot claim this row
+            // between the increment above and this status transition.
+            outboxCollection.updateOne(
+                    Filters.and(Filters.eq("_id", eventId), Filters.eq("attempts", attempts)),
+                    Updates.set("status", STATUS_DEAD));
+        }
     }
 
     @SuppressWarnings("unchecked")
