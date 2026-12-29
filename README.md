@@ -46,5 +46,5 @@ bash tests/chaos/toxiproxy-drills.sh risk-timeout
 - **Splunk SPL Cheatsheet:** `docs/splunk-spl-cheatsheet.md`
 - **Platform contracts:** `platform-contracts/` (OpenAPI, AsyncAPI, Avro, Protobuf)
 - **Outbox delivery semantics:** [ADR 007](docs/adr/007-mongo-outbox-vs-change-streams-debezium.md) and [ADR 014](docs/adr/014-acknowledgement-aware-outbox-publishing-and-durable-retry-accounting.md)
-- **Risk Redis disabled-mode semantics:** [ADR 015](docs/adr/015-risk-redis-fail-closed-disabled-mode.md)
+- **Risk Redis disabled-mode semantics:** [ADR 015](docs/adr/015-risk-redis-disabled-explicit-failure.md)
 - **Library & TODO Plan:** [aegispay-libs-plan.md](file:///D:/coding/aegispay-libs-plan.md) *(tracks splitting `platform-contracts/` into a git submodule once GitHub remotes exist)*
