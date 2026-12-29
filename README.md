@@ -1,6 +1,6 @@
 # AegisPay Platform SDK & Infrastructure
 
-Single shared repository housing AegisPay's BOM, parent POM, contracts (OpenAPI 3.1, AsyncAPI 3.1, Protobuf v3, Avro), modular Java 25 SDK libraries, custom Quarkus build-time extension, local/K8s infrastructure, load/chaos tests, runbooks, and ADRs (`001–012`).
+Single shared repository housing AegisPay's BOM, parent POM, contracts (OpenAPI 3.1, AsyncAPI 3.1, Protobuf v3, Avro), modular Java 25 SDK libraries, custom Quarkus build-time extension, local/K8s infrastructure, load/chaos tests, runbooks, and ADRs (`001–015`).
 
 ## Workspace Repositories (`D:\coding\`)
 
@@ -40,8 +40,11 @@ bash tests/chaos/toxiproxy-drills.sh risk-timeout
 ```
 
 ## Documentation Index
-- **ADRs (`001–012`):** `docs/adr/`
+- **ADRs (`001–015`):** `docs/adr/`
 - **Runbooks:** `docs/runbooks/`
 - **Benchmarks:** `docs/benchmarks.md`
 - **Splunk SPL Cheatsheet:** `docs/splunk-spl-cheatsheet.md`
+- **Platform contracts:** `platform-contracts/` (OpenAPI, AsyncAPI, Avro, Protobuf)
+- **Outbox delivery semantics:** [ADR 007](docs/adr/007-mongo-outbox-vs-change-streams-debezium.md) and [ADR 014](docs/adr/014-acknowledgement-aware-outbox-publishing-and-durable-retry-accounting.md)
+- **Risk Redis disabled-mode semantics:** [ADR 015](docs/adr/015-risk-redis-fail-closed-disabled-mode.md)
 - **Library & TODO Plan:** [aegispay-libs-plan.md](file:///D:/coding/aegispay-libs-plan.md) *(tracks splitting `platform-contracts/` into a git submodule once GitHub remotes exist)*
