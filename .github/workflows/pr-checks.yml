@@ -4,18 +4,21 @@ on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
 
-permissions:
-  contents: read
-  pull-requests: read
+permissions: {}
 
+# NOTE: Kept inline for Phase 1 so existing required branch-protection contexts
+# ('pr-description-check', 'yaml-syntax-check') stay green. After merging this PR,
+# Phase 2 switches all 8 repos to reusable-pr-checks.yml@main and updates required contexts.
 jobs:
   pr-description-check:
     runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
     env:
       PR_TITLE: ${{ github.event.pull_request.title }}
       PR_BODY: ${{ github.event.pull_request.body }}
     steps:
-      - name: Validate Conventional Commit title and mandatory PR sections
+      - name: Validate Conventional Commit title, Linear link, and mandatory PR sections
         run: |
           python3 - <<'PY'
           import os, re, sys
@@ -34,6 +37,7 @@ jobs:
           required = [
               "Summary",
               "Type of Change",
+              "Linear Issue",
               "Changes",
               "Verification",
               "Risk & Rollback",
@@ -59,22 +63,33 @@ jobs:
               if not meaningful:
                   errors.append(f"Mandatory section is empty: '## {name}'")
 
+          if "Linear Issue" in sections:
+              linear_content = "\n".join(sections["Linear Issue"]).strip()
+              valid_ref = re.search(r"\b(Fixes|Closes|Part of|Ref)\s+AGI-\d+\b", linear_content, re.I)
+              valid_na = re.search(r"^[-*]?\s*N/A\s*[—–-]\s*.{3,}", linear_content, re.I | re.M)
+              if not (valid_ref or valid_na):
+                  errors.append(
+                      "Section '## Linear Issue' must contain e.g. 'Fixes AGI-2', 'Part of AGI-10', or 'N/A — <reason>'"
+                  )
+
           if errors:
               print("PR description check failed:")
               for e in errors:
                   print(f"  - {e}")
               sys.exit(1)
 
-          print("PR title and mandatory description sections are valid.")
+          print("PR title, Linear issue link, and mandatory description sections are valid.")
           PY
 
   yaml-syntax-check:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Validate YAML syntax across repository
         run: |
-          python3 -m pip install --quiet pyyaml
+          python3 -m pip install --quiet --only-binary=:all: pyyaml==6.0.5
           python3 - <<'PY'
           import os, sys, yaml
 

@@ -1,0 +1,156 @@
+name: reusable-pr-checks
+
+on:
+  workflow_call:
+    inputs:
+      require_linear_issue:
+        description: "Require a valid Linear issue link (or N/A — <reason>) in the '## Linear Issue' section"
+        required: false
+        type: boolean
+        default: true
+      skip_dirs:
+        description: "Comma-separated directory names skipped during YAML validation"
+        required: false
+        type: string
+        default: ".git,node_modules,target,templates"
+
+permissions: {}
+
+jobs:
+  pr-description-check:
+    name: pr-description-check
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    env:
+      PR_TITLE: ${{ github.event.pull_request.title }}
+      PR_BODY: ${{ github.event.pull_request.body }}
+      REQUIRE_LINEAR: ${{ inputs.require_linear_issue }}
+    steps:
+      - name: Validate Conventional Commit title, Linear link, and mandatory PR sections
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+
+          title = (os.environ.get("PR_TITLE") or "").strip()
+          body = os.environ.get("PR_BODY") or ""
+          require_linear = os.environ.get("REQUIRE_LINEAR", "true").lower() == "true"
+          errors = []
+
+          title_re = re.compile(r"^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._-]+\))?!?: .{5,}$")
+          if not title_re.match(title):
+              errors.append(
+                  f"PR title does not match Conventional Commits ('type(scope): summary'): {title!r}"
+              )
+
+          cleaned = re.sub(r"<!--.*?-->", "", body, flags=re.S)
+          required = [
+              "Summary",
+              "Type of Change",
+              "Changes",
+              "Verification",
+              "Risk & Rollback",
+              "Checklist",
+          ]
+          if require_linear:
+              required.insert(2, "Linear Issue")
+
+          sections = {}
+          current = None
+          for line in cleaned.splitlines():
+              match = re.match(r"^##\s+(.+?)\s*$", line)
+              if match:
+                  current = match.group(1)
+                  sections[current] = []
+              elif current is not None:
+                  sections[current].append(line)
+
+          for name in required:
+              if name not in sections:
+                  errors.append(f"Missing mandatory section: '## {name}'")
+                  continue
+              content = "\n".join(sections[name]).strip()
+              meaningful = re.sub(r"^[-*]\s*$", "", content, flags=re.M).strip()
+              if not meaningful:
+                  errors.append(f"Mandatory section is empty: '## {name}'")
+
+          if require_linear and "Linear Issue" in sections:
+              linear_content = "\n".join(sections["Linear Issue"]).strip()
+              valid_ref = re.search(r"\b(Fixes|Closes|Part of|Ref)\s+AGI-\d+\b", linear_content, re.I)
+              valid_na = re.search(r"^[-*]?\s*N/A\s*[—–-]\s*.{3,}", linear_content, re.I | re.M)
+              if not (valid_ref or valid_na):
+                  errors.append(
+                      "Section '## Linear Issue' must contain e.g. 'Fixes AGI-2', 'Part of AGI-10', or 'N/A — <reason>'"
+                  )
+
+          if errors:
+              print("PR description check failed:")
+              for error in errors:
+                  print(f"  - {error}")
+              sys.exit(1)
+
+          if require_linear:
+              print("PR title, Linear issue link, and mandatory description sections are valid.")
+          else:
+              print("PR title and mandatory description sections are valid.")
+          PY
+
+  yaml-syntax-check:
+    name: yaml-syntax-check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      SKIP_DIRS: ${{ inputs.skip_dirs }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Validate YAML syntax and reject duplicate mapping keys
+        run: |
+          python3 -m pip install --quiet --only-binary=:all: pyyaml==6.0.5
+          python3 - <<'PY'
+          import os, sys, yaml
+
+          class UniqueKeyLoader(yaml.SafeLoader):
+              def construct_mapping(self, node, deep=False):
+                  # Check only explicitly declared keys before flattening YAML
+                  # merge keys. Explicit overrides of merged defaults are valid.
+                  explicit_keys = set()
+                  for key_node, _ in node.value:
+                      if key_node.tag == "tag:yaml.org,2002:merge":
+                          continue
+                      key = self.construct_object(key_node, deep=deep)
+                      if key in explicit_keys:
+                          raise yaml.constructor.ConstructorError(
+                              "while constructing a mapping",
+                              node.start_mark,
+                              f"found duplicate explicit key {key!r}",
+                              key_node.start_mark,
+                          )
+                      explicit_keys.add(key)
+                  self.flatten_mapping(node)
+                  return super().construct_mapping(node, deep=deep)
+
+          skip_dirs = {directory.strip() for directory in os.environ.get("SKIP_DIRS", "").split(",") if directory.strip()}
+          checked = 0
+          errors = []
+
+          for root, dirs, files in os.walk("."):
+              dirs[:] = [directory for directory in dirs if directory not in skip_dirs]
+              for filename in sorted(files):
+                  if not filename.endswith((".yml", ".yaml")):
+                      continue
+                  path = os.path.join(root, filename)
+                  checked += 1
+                  try:
+                      with open(path, "r", encoding="utf-8") as stream:
+                          list(yaml.load_all(stream, Loader=UniqueKeyLoader))
+                  except (yaml.YAMLError, TypeError) as exc:
+                      errors.append(f"{path}: {exc}")
+
+          print(f"Checked {checked} YAML file(s).")
+          if errors:
+              print("YAML validation errors found:")
+              for error in errors:
+                  print(f"  - {error}")
+              sys.exit(1)
+          PY
