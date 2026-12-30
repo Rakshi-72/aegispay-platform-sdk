@@ -5,13 +5,14 @@ on:
     branches: ["main"]
   pull_request:
 
-permissions:
-  contents: read
-  security-events: write
+permissions: {}
 
 jobs:
   secret-and-sast:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -47,12 +48,27 @@ jobs:
       - name: buf breaking check (against main when available)
         if: github.event_name == 'pull_request'
         run: buf breaking platform-contracts/proto --against ".git#branch=origin/main,subdir=platform-contracts/proto"
-      - run: npx --yes @stoplight/spectral-cli lint --ruleset platform-contracts/.spectral.yaml platform-contracts/openapi/*.yaml platform-contracts/asyncapi/*.yaml
+      - name: Install and run Spectral contract linter
+        run: |
+          npm install --global --no-audit --no-fund --ignore-scripts @stoplight/spectral-cli@6.17.1
+          spectral lint --ruleset platform-contracts/.spectral.yaml platform-contracts/openapi/*.yaml platform-contracts/asyncapi/*.yaml
       - name: oasdiff breaking check (against main when available)
         if: github.event_name == 'pull_request'
         run: |
           echo "Enable oasdiff CLI comparing origin/main:platform-contracts/openapi/*.yaml on PRs once main baseline is pushed."
       - run: mvn -B -ntp clean install
+      - name: Run SonarCloud analysis (with JaCoCo coverage)
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_PROJECT: Rakshi-72_aegispay-platform-sdk
+        run: |
+          mvn -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \
+            -Dsonar.host.url=https://sonarcloud.io \
+            -Dsonar.organization=rakshi-72 \
+            -Dsonar.projectKey="$SONAR_PROJECT" \
+            -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
       - name: Publish JaCoCo coverage report (summary + sticky PR comment)
         if: always()
         env:
