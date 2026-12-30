@@ -177,18 +177,8 @@ services:
     volumes:
       - splunk_data:/opt/splunk/var
 
-  # Optional local CI stack (free & open source): Jenkins (MIT) + SonarQube Community Build (LGPLv3).
+  # Optional local code analysis (free & open source): SonarQube Community Build (LGPLv3).
   # Start with: docker compose -f infra/docker-compose.yml --profile ci up -d
-  jenkins:
-    profiles: ["ci"]
-    image: jenkins/jenkins:lts-jdk21
-    hostname: jenkins
-    ports:
-      - "8090:8080" # Jenkins Web UI (avoids :8080/:8180/:8081-8085)
-      - "50000:50000" # Inbound agent JNLP port
-    volumes:
-      - jenkins_home:/var/jenkins_home
-
   sonarqube:
     profiles: ["ci"]
     image: sonarqube:community
@@ -206,7 +196,6 @@ volumes:
   mongo_data:
   redis_data:
   splunk_data:
-  jenkins_home:
   sonarqube_data:
   sonarqube_logs:
   sonarqube_extensions:

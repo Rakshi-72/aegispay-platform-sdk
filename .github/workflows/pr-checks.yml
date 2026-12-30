@@ -8,7 +8,7 @@ permissions: {}
 
 # NOTE: Kept inline for Phase 1 so existing required branch-protection contexts
 # ('pr-description-check', 'yaml-syntax-check') stay green. After merging this PR,
-# Phase 2 switches all 8 repos to reusable-pr-checks.yml@main and updates required contexts.
+# Phase 2 switches repos to Rakshi-72/aegispay-ci pr-checks.yml@v1 and updates required contexts.
 jobs:
   pr-description-check:
     runs-on: ubuntu-latest
