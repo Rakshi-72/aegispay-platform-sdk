@@ -4,6 +4,9 @@ info:
   version: 1.0.0
   description: >
     Event-driven backbone contracts connecting EDSA and EDA services over Apache Kafka (KRaft).
+    Payment and Ledger outbox relays mark records SENT only after successful broker acknowledgement.
+    Publishing is at-least-once; consumers must be idempotent because a publish may be repeated
+    if a relay crashes after broker acknowledgement but before persisting SENT.
     aegispay-risk-soa-svc intentionally does not participate in any channel.
   contact:
     name: AegisPay Platform Team
@@ -65,12 +68,12 @@ channels:
 operations:
   publishPaymentEvent:
     action: send
-    description: Emits PaymentEventV1 to aegis.payment.events.v1 after MongoDB outbox commit.
+    description: Publishes PaymentEventV1 from the transactional outbox; the relay waits for broker acknowledgement before marking the outbox record SENT. Delivery is at-least-once.
     channel:
       $ref: "#/channels/paymentEventsV1"
   publishLedgerEvent:
     action: send
-    description: Emits LedgerEventV1 after balanced double-entry journal commit.
+    description: Publishes LedgerEventV1 after balanced double-entry journal commit; the relay waits for broker acknowledgement before marking the outbox record SENT. Delivery is at-least-once.
     channel:
       $ref: "#/channels/ledgerEventsV1"
   retryWebhookDelivery:
